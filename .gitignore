@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+
+# IDE / Editor
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Environment files
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Test coverage
+coverage/
+
+# Misc
+*.pem
+.vercel
+.netlify
+
+# Large media files (optional - uncomment if you want to ignore them)
+# *.png
+# *.gif
+# *.jpg
+# *.jpeg
+# *.webp
+# *.mp4
+# *.mov

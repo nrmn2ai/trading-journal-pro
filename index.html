@@ -597,11 +597,11 @@
             div.className = "flex flex-col lg:flex-row gap-3 neo-inset p-4 items-center";
             div.innerHTML = `
                 <div class="flex-1 grid grid-cols-2 md:grid-cols-5 gap-3 w-full" dir="ltr">
-                    <input type="text" class="neo-input p-3 text-xs trade-symbol font-mono uppercase text-center" placeholder="EUR/USD" value="${symbol}">
-                    <input type="number" step="any" class="neo-input p-3 text-xs trade-entry font-mono text-center" placeholder="Entry" value="${entry}">
-                    <input type="number" step="any" class="neo-input p-3 text-xs trade-tp font-mono text-[var(--success)] text-center" placeholder="TP" value="${tp}">
-                    <input type="number" step="any" class="neo-input p-3 text-xs trade-sl font-mono text-[var(--danger)] text-center" placeholder="SL" value="${sl}">
-                    <input type="number" step="0.01" class="neo-input p-3 text-xs trade-r font-mono font-bold text-center" placeholder="R" value="${r}">
+                    <input type="text" class="neo-input p-3 text-xs trade-symbol font-mono uppercase text-center" placeholder="EUR/USD">
+                    <input type="number" step="any" class="neo-input p-3 text-xs trade-entry font-mono text-center" placeholder="Entry">
+                    <input type="number" step="any" class="neo-input p-3 text-xs trade-tp font-mono text-[var(--success)] text-center" placeholder="TP">
+                    <input type="number" step="any" class="neo-input p-3 text-xs trade-sl font-mono text-[var(--danger)] text-center" placeholder="SL">
+                    <input type="number" step="0.01" class="neo-input p-3 text-xs trade-r font-mono font-bold text-center" placeholder="R">
                 </div>
                 <button onclick="this.parentElement.remove(); saveCurrentPage();" class="neo-btn w-10 h-10 rounded-xl text-[var(--danger)] flex-shrink-0">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -609,7 +609,11 @@
             `;
             container.appendChild(div);
             lucide.createIcons({ root: div });
-            div.querySelectorAll('input').forEach(input => input.addEventListener('input', saveCurrentPage));
+            for (const [field, value] of Object.entries({ symbol, entry, tp, sl, r })) {
+                const input = div.querySelector('.trade-' + field);
+                input.value = value;
+                input.addEventListener('input', saveCurrentPage);
+            }
         }
 
         function addScreenshotBlock(imgSrc = '', text = '') {
@@ -624,16 +628,19 @@
                         <i data-lucide="upload-cloud" class="w-6 h-6 text-[var(--accent)]"></i>
                         <span class="text-xs font-bold">انتخاب چارت</span>
                     </div>
-                    <img src="${imgSrc}" class="absolute inset-0 w-full h-full object-contain ${imgSrc ? '' : 'hidden'}">
+                    <img class="absolute inset-0 w-full h-full object-contain ${imgSrc ? '' : 'hidden'}">
                 </div>
-                <textarea class="neo-input w-full p-3 h-20 text-xs screenshot-desc" placeholder="توضیح منطق ورود...">${text}</textarea>
+                <textarea class="neo-input w-full p-3 h-20 text-xs screenshot-desc" placeholder="توضیح منطق ورود..."></textarea>
                 <div class="flex justify-between items-center mt-1">
                     <button onclick="this.closest('.screenshot-block').remove(); saveCurrentPage();" class="text-xs font-bold text-[var(--danger)] hover:underline">حذف عکس</button>
                 </div>
             `;
             container.appendChild(div);
             lucide.createIcons({ root: div });
-            div.querySelector('textarea').addEventListener('input', saveCurrentPage);
+            if (imgSrc) div.querySelector('img').src = imgSrc;
+            const description = div.querySelector('textarea');
+            description.value = text;
+            description.addEventListener('input', saveCurrentPage);
         }
 
         function handleDailyImage(e, inputEl) {
@@ -903,11 +910,28 @@
             if (!file) return;
             const reader = new FileReader();
             reader.onload = (e) => {
-                const data = JSON.parse(e.target.result);
-                Object.keys(data).forEach(key => {
-                    if (key === 'setup') localStorage.setItem('trading-setup', data[key]);
-                    else localStorage.setItem('trading-journal-' + key, data[key]);
-                });
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error();
+                    const entries = Object.entries(data).filter(([key]) =>
+                        key === 'setup' || /^(day|review)-(?:[1-9]|[1-5][0-9]|60)$/.test(key)
+                    );
+                    if (!entries.length) throw new Error();
+                    for (const [, value] of entries) {
+                        if (value === null) continue;
+                        if (typeof value !== 'string') throw new Error();
+                        const record = JSON.parse(value);
+                        if (!record || typeof record !== 'object' || Array.isArray(record)) throw new Error();
+                    }
+                    for (const [key, value] of entries) {
+                        const storageKey = key === 'setup' ? 'trading-setup' : 'trading-journal-' + key;
+                        if (value === null) localStorage.removeItem(storageKey);
+                        else localStorage.setItem(storageKey, value);
+                    }
+                } catch {
+                    alert("بازیابی فایل پشتیبان انجام نشد.");
+                    return;
+                }
                 location.reload();
             };
             reader.readAsText(file);
